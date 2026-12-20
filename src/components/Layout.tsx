@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router'
 import { label } from '../format'
 import { useSession } from '../session'
+import Brand from './Brand'
 
 const LINKS = [
   { to: '/', text: 'Dashboard' },
@@ -15,8 +16,10 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen lg:flex">
-      <aside className="flex flex-col bg-slate-900 text-slate-300 lg:sticky lg:top-0 lg:h-screen lg:w-56 lg:shrink-0">
-        <p className="px-5 pt-5 pb-3 font-semibold text-white lg:pb-6">SSA Client Management</p>
+      <aside className="flex flex-col bg-brand-950 text-brand-100 lg:sticky lg:top-0 lg:h-screen lg:w-56 lg:shrink-0">
+        <div className="px-5 pt-5 pb-3 lg:pb-6">
+          <Brand onDark />
+        </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col">
           {links.map((l) => (
             <NavLink
@@ -24,16 +27,16 @@ export default function Layout() {
               to={l.to}
               end={l.to === '/'}
               className={({ isActive }) =>
-                `rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'bg-teal-700 text-white' : 'hover:bg-slate-800 hover:text-white'}`
+                `rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'bg-accent text-brand-950' : 'hover:bg-brand-900 hover:text-white'}`
               }
             >
               {l.text}
             </NavLink>
           ))}
         </nav>
-        <div className="flex items-center justify-between gap-3 border-t border-slate-800 px-5 py-3 text-sm lg:mt-auto lg:block lg:py-4">
+        <div className="flex items-center justify-between gap-3 border-t border-brand-900 px-5 py-3 text-sm lg:mt-auto lg:block lg:py-4">
           <p className="truncate text-white">
-            {user.name} <span className="text-xs text-slate-400">{label(user.role)}</span>
+            {user.username} <span className="text-xs text-brand-100">{label(user.role)}</span>
           </p>
           <div className="flex gap-4 lg:mt-2">
             <NavLink to="/account" className="hover:text-white">

@@ -73,7 +73,7 @@ export default function Students() {
             <Cell
               main={
                 s.agentId && (
-                  <Link to={`/agents/${s.agentId}`} className="text-teal-700 hover:underline">
+                  <Link to={`/agents/${s.agentId}`} className="text-brand-700 hover:underline">
                     {s.agentName}
                   </Link>
                 )

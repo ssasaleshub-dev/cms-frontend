@@ -2,6 +2,15 @@
 
 @theme {
   --font-sans: 'Segoe UI', system-ui, sans-serif;
+
+  /* Taken from the green and yellow of the SSA logo */
+  --color-brand-100: #d5eee1;
+  --color-brand-600: #00854a;
+  --color-brand-700: #006b3c;
+  --color-brand-800: #00552f;
+  --color-brand-900: #0a4429;
+  --color-brand-950: #04301c;
+  --color-accent: #ffe000;
 }
 
 @layer base {
@@ -14,6 +23,6 @@
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-teal-600;
+    @apply outline-2 outline-offset-2 outline-brand-600;
   }
 }

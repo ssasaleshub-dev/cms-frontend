@@ -84,7 +84,7 @@ export function CommissionTable({ agentId, onChanged }: { agentId?: number; onCh
             <Cell main={<span className="font-medium">{c.studentName}</span>} sub={c.notes} />
             <Cell
               main={
-                <Link to={`/agents/${c.agentId}`} className="text-teal-700 hover:underline">
+                <Link to={`/agents/${c.agentId}`} className="text-brand-700 hover:underline">
                   {c.agentName}
                 </Link>
               }

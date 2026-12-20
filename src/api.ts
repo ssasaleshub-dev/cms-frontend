@@ -4,8 +4,7 @@ export type CommissionStatus = 'PENDING' | 'APPROVED' | 'PAID' | 'CANCELLED'
 
 export interface User {
   id: number
-  name: string
-  email: string
+  username: string
   role: Role
   active: boolean
 }

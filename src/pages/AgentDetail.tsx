@@ -42,7 +42,7 @@ function AgentPage({ id }: { id: number }) {
   return (
     <div className="space-y-6">
       <div>
-        <Link to="/agents" className="text-sm text-teal-700 hover:underline">
+        <Link to="/agents" className="text-sm text-brand-700 hover:underline">
           Back to agents
         </Link>
         <PageHeader title={a.name}>

@@ -36,7 +36,7 @@ export default function Agents() {
           <tr key={a.id}>
             <Cell
               main={
-                <Link to={`/agents/${a.id}`} className="font-medium text-teal-700 hover:underline">
+                <Link to={`/agents/${a.id}`} className="font-medium text-brand-700 hover:underline">
                   {a.name}
                 </Link>
               }

@@ -30,10 +30,10 @@ export default function Users() {
         <Button onClick={() => setDialog({ type: 'new' })}>Add user</Button>
       </PageHeader>
       <ErrorMessage>{error}</ErrorMessage>
-      <Table columns={['Name', 'Role', 'Status', 'Actions']} loading={!data} empty="No users.">
+      <Table columns={['Username', 'Role', 'Status', 'Actions']} loading={!data} empty="No users.">
         {(data ?? []).map((u) => (
           <tr key={u.id}>
-            <Cell main={<span className="font-medium">{u.name}</span>} sub={u.email} />
+            <Cell main={<span className="font-medium">{u.username}</span>} />
             <Cell main={label(u.role)} />
             <Cell main={<Badge status={u.active ? 'ACTIVE' : 'INACTIVE'} />} />
             <Cell
@@ -42,11 +42,11 @@ export default function Users() {
                   <span className="text-slate-500">This is you</span>
                 ) : (
                   <div className="flex gap-4">
-                    <LinkButton aria-label={`Edit ${u.name}`} onClick={() => setDialog({ type: 'edit', user: u })}>
+                    <LinkButton aria-label={`Edit ${u.username}`} onClick={() => setDialog({ type: 'edit', user: u })}>
                       Edit
                     </LinkButton>
                     <LinkButton
-                      aria-label={`Reset password for ${u.name}`}
+                      aria-label={`Reset password for ${u.username}`}
                       onClick={() => setDialog({ type: 'password', user: u })}
                     >
                       Reset password
@@ -76,7 +76,7 @@ function UserDialog({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () =
   const { busy, error, fields, submit } = useSubmit()
   const user = dialog.type === 'new' ? undefined : dialog.user
   const title =
-    dialog.type === 'new' ? 'Add user' : dialog.type === 'edit' ? `Edit ${user?.name}` : `Reset password for ${user?.name}`
+    dialog.type === 'new' ? 'Add user' : dialog.type === 'edit' ? `Edit ${user?.username}` : `Reset password for ${user?.username}`
 
   function send(data: FormData) {
     const body = Object.fromEntries(data)
@@ -95,22 +95,28 @@ function UserDialog({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () =
         if (await submit(() => send(data))) onDone()
       }}
     >
-      {dialog.type !== 'password' && (
-        <>
-          <Field label="Full name" name="name" required maxLength={120} defaultValue={user?.name} error={fields.name} />
-          <SelectField
-            label="Role"
-            name="role"
-            defaultValue={user?.role ?? 'STAFF'}
-            hint="Staff manage students and agents. Admins also manage commissions and users."
-          >
-            <option value="STAFF">Staff</option>
-            <option value="ADMIN">Admin</option>
-          </SelectField>
-        </>
-      )}
       {dialog.type === 'new' && (
-        <Field label="Email" name="email" type="email" required maxLength={190} autoComplete="off" error={fields.email} />
+        <Field
+          label="Username"
+          name="username"
+          required
+          maxLength={40}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          error={fields.username}
+        />
+      )}
+      {dialog.type !== 'password' && (
+        <SelectField
+          label="Role"
+          name="role"
+          defaultValue={user?.role ?? 'STAFF'}
+          hint="Staff manage students and agents. Admins also manage commissions and users."
+        >
+          <option value="STAFF">Staff</option>
+          <option value="ADMIN">Admin</option>
+        </SelectField>
       )}
       {dialog.type === 'edit' && (
         <SelectField label="Status" name="active" defaultValue={String(user?.active)} hint="Inactive users cannot sign in">
@@ -124,10 +130,10 @@ function UserDialog({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () =
           name="password"
           type="password"
           required
-          minLength={10}
+          minLength={5}
           maxLength={72}
           autoComplete="new-password"
-          hint={dialog.type === 'password' ? 'At least 10 characters. This signs the user out.' : 'At least 10 characters'}
+          hint={dialog.type === 'password' ? 'At least 5 characters. This signs the user out.' : 'At least 5 characters'}
           error={fields.password}
         />
       )}

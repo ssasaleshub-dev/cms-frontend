@@ -3,10 +3,10 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAt
 import { label as statusLabel } from '../format'
 
 const INPUT =
-  'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-2 focus:outline-offset-0 focus:outline-teal-600/30'
+  'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-2 focus:outline-offset-0 focus:outline-brand-600/30'
 
 const BUTTONS = {
-  primary: 'bg-teal-700 text-white hover:bg-teal-800',
+  primary: 'bg-brand-700 text-white hover:bg-brand-800',
   secondary: 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
   danger: 'bg-red-600 text-white hover:bg-red-700',
 }
@@ -30,7 +30,7 @@ export function LinkButton({ danger, ...props }: ButtonHTMLAttributes<HTMLButton
   return (
     <button
       type="button"
-      className={`text-sm font-medium hover:underline ${danger ? 'text-red-700' : 'text-teal-700'}`}
+      className={`text-sm font-medium hover:underline ${danger ? 'text-red-700' : 'text-brand-700'}`}
       {...props}
     />
   )
@@ -41,6 +41,8 @@ interface FieldInfo {
   error?: string
   hint?: string
   wide?: boolean
+  /** Hides the required star, for forms where everything is required. */
+  plain?: boolean
 }
 
 function FieldShell({
@@ -49,6 +51,7 @@ function FieldShell({
   error,
   hint,
   wide,
+  plain,
   required,
   children,
 }: FieldInfo & { id: string; required?: boolean; children: ReactNode }) {
@@ -56,7 +59,7 @@ function FieldShell({
     <div className={wide ? 'sm:col-span-2' : ''}>
       <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700">
         {label}
-        {required && <span className="text-red-600"> *</span>}
+        {required && !plain && <span className="text-red-600"> *</span>}
       </label>
       {children}
       {(error || hint) && (
@@ -68,10 +71,10 @@ function FieldShell({
   )
 }
 
-export function Field({ label, error, hint, wide, ...props }: FieldInfo & InputHTMLAttributes<HTMLInputElement>) {
+export function Field({ label, error, hint, wide, plain, ...props }: FieldInfo & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId()
   return (
-    <FieldShell {...{ id, label, error, hint, wide }} required={props.required}>
+    <FieldShell {...{ id, label, error, hint, wide, plain }} required={props.required}>
       <input
         id={id}
         className={INPUT}

@@ -43,7 +43,7 @@ export default function Dashboard() {
                 <span>{label(s)}</span>
                 <span className="h-2 rounded-full bg-slate-100">
                   <span
-                    className="block h-2 rounded-full bg-teal-600"
+                    className="block h-2 rounded-full bg-brand-600"
                     style={{ width: `${totalStudents ? (count(s) / totalStudents) * 100 : 0}%` }}
                   />
                 </span>
@@ -56,7 +56,7 @@ export default function Dashboard() {
           {data.recentStudents.length === 0 ? (
             <p className="text-sm text-slate-500">
               No students yet.{' '}
-              <Link to="/students" className="font-medium text-teal-700 hover:underline">
+              <Link to="/students" className="font-medium text-brand-700 hover:underline">
                 Add the first one
               </Link>
             </p>

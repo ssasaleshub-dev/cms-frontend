@@ -26,7 +26,7 @@ export default function Account() {
       <PageHeader title="Account" />
       <Card title="Change password">
         <p className="mb-4 text-sm text-slate-600">
-          Signed in as {user.email}. Changing your password signs you out on other devices.
+          Signed in as {user.username}. Changing your password signs you out on other devices.
         </p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <Field
@@ -43,9 +43,9 @@ export default function Account() {
             type="password"
             autoComplete="new-password"
             required
-            minLength={10}
+            minLength={5}
             maxLength={72}
-            hint="At least 10 characters"
+            hint="At least 5 characters"
             error={fields.newPassword}
           />
           <ErrorMessage>{error}</ErrorMessage>
