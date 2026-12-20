@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     // Forward API calls to the Spring Boot backend during development
     proxy: {
-      '/api': 'http://localhost:8080',
+      '/api': process.env.API_URL ?? 'http://127.0.0.1:8080',
     },
   },
 })
