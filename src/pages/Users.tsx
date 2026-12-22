@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api'
 import type { User } from '../api'
 import {
+  ActiveBadge,
   Badge,
   Button,
   Cell,
@@ -35,7 +36,10 @@ export default function Users() {
           <tr key={u.id}>
             <Cell main={<span className="font-medium">{u.username}</span>} />
             <Cell main={label(u.role)} />
-            <Cell main={<Badge status={u.active ? 'ACTIVE' : 'INACTIVE'} />} />
+            <Cell
+              main={<ActiveBadge active={u.active} />}
+              sub={u.mustChangePassword && <Badge tone="amber">Must choose a new password</Badge>}
+            />
             <Cell
               main={
                 u.id === session.user.id ? (
@@ -112,7 +116,7 @@ function UserDialog({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () =
           label="Role"
           name="role"
           defaultValue={user?.role ?? 'STAFF'}
-          hint="Staff manage students and agents. Admins also manage commissions and users."
+          hint="Staff add admissions, payments and documents. Admins can also cancel payments, delete records, manage cash and bank accounts and users, and see the history."
         >
           <option value="STAFF">Staff</option>
           <option value="ADMIN">Admin</option>
@@ -130,10 +134,14 @@ function UserDialog({ dialog, onClose, onDone }: { dialog: Dialog; onClose: () =
           name="password"
           type="password"
           required
-          minLength={5}
+          minLength={10}
           maxLength={72}
           autoComplete="new-password"
-          hint={dialog.type === 'password' ? 'At least 5 characters. This signs the user out.' : 'At least 5 characters'}
+          hint={
+            dialog.type === 'password'
+              ? 'At least 10 characters. This signs the user out, and they choose their own password at the next sign-in.'
+              : 'A temporary password, at least 10 characters. They choose their own at the first sign-in.'
+          }
           error={fields.password}
         />
       )}

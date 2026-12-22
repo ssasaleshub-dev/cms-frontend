@@ -1,220 +1,136 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
-import { api, query } from '../api'
-import type { AgentOption, Page, Student } from '../api'
+import { loadAll, query } from '../api'
+import type { Agent, College, Page, StudentRow } from '../api'
 import {
-  Badge,
   Button,
+  ButtonLink,
   Cell,
   ErrorMessage,
-  Field,
-  Filters,
-  FormModal,
-  LinkButton,
-  NotesField,
+  FilterBar,
+  FilterInput,
+  FilterSelect,
   PageHeader,
   Pager,
-  SelectField,
   Table,
+  TextLink,
 } from '../components/ui'
-import { label, money, STUDENT_STATUSES } from '../format'
-import { useDebounced, useLoad, useSubmit } from '../hooks'
-import { useSession } from '../session'
+import { downloadCsv } from '../files'
+import { date, money } from '../format'
+import { useDebounced, useFilters, useLoad } from '../hooks'
+
+const KEYS = ['q', 'collegeId', 'courseId', 'agentId', 'from', 'to'] as const
 
 export default function Students() {
-  const { isAdmin } = useSession()
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('')
-  const [page, setPage] = useState(0)
-  const [editing, setEditing] = useState<Student | 'new'>()
-  const [deleting, setDeleting] = useState<Student>()
-  const q = useDebounced(search)
-  const { data, error, reload } = useLoad<Page<Student>>(`/students${query({ q, status, page })}`)
+  const { values, page, set } = useFilters(KEYS)
+  const q = useDebounced(values.q)
+  const params = { ...values, q }
+  const { data, error } = useLoad<Page<StudentRow>>(`/students${query({ ...params, page })}`)
+  const colleges = useLoad<College[]>('/colleges')
+  const agents = useLoad<Agent[]>('/agents')
+  const courses = colleges.data?.find((c) => String(c.id) === values.collegeId)?.courses ?? []
+  const [exporting, setExporting] = useState('')
+  const filtered = Object.values(values).some(Boolean)
 
-  function finish() {
-    setEditing(undefined)
-    setDeleting(undefined)
-    reload()
+  async function exportCsv() {
+    setExporting('Preparing…')
+    try {
+      const rows = await loadAll<StudentRow>('/students', params)
+      downloadCsv(
+        `admissions-${new Date().toISOString().slice(0, 10)}.csv`,
+        ['Admission date', 'Student', "Father's name", 'Phone', 'Application no', 'College', 'Course', 'Agent', 'Total fee', 'Collected', 'Paid to college', 'Balance due'],
+        rows.map((s) => [s.admissionDate, s.name, s.fatherName, s.phone, s.applicationNo, s.collegeName, s.courseName, s.agentName, s.totalFee, s.collected, s.paidToCollege, s.balance]),
+      )
+      setExporting('')
+    } catch (e) {
+      setExporting(e instanceof Error ? e.message : 'Export failed')
+    }
   }
 
   return (
     <>
-      <PageHeader title="Students">
-        <Button onClick={() => setEditing('new')}>Add student</Button>
+      <PageHeader title="Admissions">
+        <Button variant="secondary" onClick={exportCsv} disabled={exporting === 'Preparing…'}>
+          {exporting === 'Preparing…' ? exporting : 'Export to Excel'}
+        </Button>
+        <ButtonLink to="/students/new">+ New admission</ButtonLink>
       </PageHeader>
-      <Filters
-        search={search}
-        onSearch={(v) => {
-          setSearch(v)
-          setPage(0)
-        }}
-        placeholder="Search name, email, phone or course"
-        status={status}
-        onStatus={(v) => {
-          setStatus(v)
-          setPage(0)
-        }}
-        statuses={STUDENT_STATUSES}
-      />
-      <ErrorMessage>{error}</ErrorMessage>
+      <FilterBar>
+        <FilterInput
+          label="Search"
+          type="search"
+          placeholder="Name, father, phone or application no"
+          value={values.q}
+          onChange={(e) => set({ q: e.target.value })}
+        />
+        <FilterSelect label="College" value={values.collegeId} onChange={(e) => set({ collegeId: e.target.value, courseId: '' })}>
+          <option value="">All colleges</option>
+          {colleges.data?.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect
+          label="Course"
+          value={values.courseId}
+          disabled={!values.collegeId}
+          onChange={(e) => set({ courseId: e.target.value })}
+        >
+          <option value="">{values.collegeId ? 'All courses' : 'Choose a college first'}</option>
+          {courses.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterSelect label="Agent" value={values.agentId} onChange={(e) => set({ agentId: e.target.value })}>
+          <option value="">All agents</option>
+          {agents.data?.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+        </FilterSelect>
+        <FilterInput label="Admitted from" type="date" value={values.from} onChange={(e) => set({ from: e.target.value })} />
+        <FilterInput label="Admitted to" type="date" value={values.to} onChange={(e) => set({ to: e.target.value })} />
+        {filtered && (
+          <div className="flex items-end">
+            <Button variant="secondary" onClick={() => set({ q: '', collegeId: '', courseId: '', agentId: '', from: '', to: '' })}>
+              Clear filters
+            </Button>
+          </div>
+        )}
+      </FilterBar>
+      <ErrorMessage>{error || colleges.error || (exporting !== 'Preparing…' && exporting)}</ErrorMessage>
       <Table
-        columns={['Student', 'Course', 'Fee', 'Agent', 'Status', 'Actions']}
+        columns={['Admitted', 'Student', 'College and course', 'Agent', 'Total fee', 'Collected', 'Balance due']}
         loading={!data}
-        empty={q || status ? 'No students match your search.' : 'No students yet. Add your first student to get started.'}
+        empty={filtered ? 'No admissions match these filters.' : 'No admissions yet. Add the first one with New admission.'}
       >
         {(data?.items ?? []).map((s) => (
           <tr key={s.id}>
+            <Cell main={<span className="whitespace-nowrap">{date(s.admissionDate)}</span>} sub={s.applicationNo} />
             <Cell
-              main={<span className="font-medium">{s.name}</span>}
-              sub={[s.email, s.phone].filter(Boolean).join(', ')}
+              main={<TextLink to={`/students/${s.id}`}>{s.name}</TextLink>}
+              sub={[s.fatherName && `S/o ${s.fatherName}`, s.phone].filter(Boolean).join(', ')}
             />
-            <Cell main={s.course} sub={[s.institution, s.intake].filter(Boolean).join(', ')} />
-            <Cell main={<span className="tabular-nums">{money(s.fee)}</span>} />
+            <Cell main={s.collegeName} sub={s.courseName} />
+            <Cell main={s.agentName ?? <span className="text-slate-400">Direct</span>} />
+            <Cell main={s.totalFee == null ? null : <span className="tabular-nums">{money(s.totalFee)}</span>} />
+            <Cell main={<span className="tabular-nums">{money(s.collected)}</span>} />
             <Cell
               main={
-                s.agentId && (
-                  <Link to={`/agents/${s.agentId}`} className="text-brand-700 hover:underline">
-                    {s.agentName}
-                  </Link>
+                s.balance == null ? null : (
+                  <span className={`tabular-nums ${s.balance > 0 ? 'font-medium text-amber-800' : 'text-green-800'}`}>
+                    {money(s.balance)}
+                  </span>
                 )
-              }
-            />
-            <Cell main={<Badge status={s.status} />} />
-            <Cell
-              main={
-                <div className="flex gap-4">
-                  <LinkButton aria-label={`Edit ${s.name}`} onClick={() => setEditing(s)}>
-                    Edit
-                  </LinkButton>
-                  {isAdmin && (
-                    <LinkButton danger aria-label={`Delete ${s.name}`} onClick={() => setDeleting(s)}>
-                      Delete
-                    </LinkButton>
-                  )}
-                </div>
               }
             />
           </tr>
         ))}
       </Table>
-      {data && <Pager {...data} onPage={setPage} />}
-      {editing && (
-        <StudentForm
-          student={editing === 'new' ? undefined : editing}
-          onClose={() => setEditing(undefined)}
-          onSaved={finish}
-        />
-      )}
-      {deleting && <DeleteStudent student={deleting} onClose={() => setDeleting(undefined)} onDeleted={finish} />}
+      {data && <Pager {...data} onPage={(p) => set({ page: String(p) })} />}
     </>
-  )
-}
-
-function StudentForm({
-  student,
-  onClose,
-  onSaved,
-}: {
-  student?: Student
-  onClose: () => void
-  onSaved: () => void
-}) {
-  const { busy, error, fields, submit } = useSubmit()
-  const agents = useLoad<AgentOption[]>('/agents/options')
-  const [agentId, setAgentId] = useState(student?.agentId?.toString() ?? '')
-  const options = agents.data ?? []
-  const currentIsMissing = student?.agentId != null && !options.some((a) => a.id === student.agentId)
-
-  async function save(data: FormData) {
-    const body = { ...Object.fromEntries(data), agentId: agentId ? Number(agentId) : null }
-    const ok = await submit(() =>
-      student ? api(`/students/${student.id}`, { method: 'PUT', body }) : api('/students', { method: 'POST', body }),
-    )
-    if (ok) onSaved()
-  }
-
-  return (
-    <FormModal
-      title={student ? `Edit ${student.name}` : 'Add student'}
-      busy={busy}
-      error={error || agents.error}
-      onClose={onClose}
-      onSubmit={save}
-    >
-      <Field label="Full name" name="name" required maxLength={120} defaultValue={student?.name} error={fields.name} wide />
-      <Field label="Email" name="email" type="email" maxLength={190} defaultValue={student?.email ?? ''} error={fields.email} />
-      <Field label="Phone" name="phone" type="tel" maxLength={40} defaultValue={student?.phone ?? ''} error={fields.phone} />
-      <Field label="Institution" name="institution" maxLength={160} defaultValue={student?.institution ?? ''} error={fields.institution} />
-      <Field label="Course" name="course" maxLength={160} defaultValue={student?.course ?? ''} error={fields.course} />
-      <Field label="Intake" name="intake" maxLength={60} placeholder="September 2027" defaultValue={student?.intake ?? ''} error={fields.intake} />
-      <Field label="Country" name="country" maxLength={80} defaultValue={student?.country ?? ''} error={fields.country} />
-      <Field
-        label="Course fee"
-        name="fee"
-        type="number"
-        min="0"
-        step="0.01"
-        required
-        defaultValue={student?.fee ?? 0}
-        hint="Used to calculate the agent's commission"
-        error={fields.fee}
-      />
-      <SelectField
-        label="Agent"
-        value={agentId}
-        onChange={(e) => setAgentId(e.target.value)}
-        error={fields.agentId}
-      >
-        <option value="">No agent</option>
-        {currentIsMissing && <option value={student.agentId!}>{student.agentName}</option>}
-        {options.map((a) => (
-          <option key={a.id} value={a.id}>
-            {a.company ? `${a.name} (${a.company})` : a.name}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
-        label="Status"
-        name="status"
-        defaultValue={student?.status ?? 'ENQUIRY'}
-        hint="Enrolling a student with an agent and a fee creates the commission. Moving them back or withdrawing them cancels it if unpaid."
-        error={fields.status}
-        wide
-      >
-        {STUDENT_STATUSES.map((s) => (
-          <option key={s} value={s}>
-            {label(s)}
-          </option>
-        ))}
-      </SelectField>
-      <NotesField defaultValue={student?.notes} error={fields.notes} />
-    </FormModal>
-  )
-}
-
-function DeleteStudent({
-  student,
-  onClose,
-  onDeleted,
-}: {
-  student: Student
-  onClose: () => void
-  onDeleted: () => void
-}) {
-  const { busy, error, submit } = useSubmit()
-  return (
-    <FormModal
-      title={`Delete ${student.name}?`}
-      submitLabel="Delete student"
-      danger
-      busy={busy}
-      error={error}
-      onClose={onClose}
-      onSubmit={async () => {
-        if (await submit(() => api(`/students/${student.id}`, { method: 'DELETE' }))) onDeleted()
-      }}
-    >
-      <p className="text-sm text-slate-600 sm:col-span-2">This permanently removes the student's details.</p>
-    </FormModal>
   )
 }

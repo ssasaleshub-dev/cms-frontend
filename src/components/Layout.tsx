@@ -3,36 +3,54 @@ import { label } from '../format'
 import { useSession } from '../session'
 import Brand from './Brand'
 
-const LINKS = [
+const MAIN = [
   { to: '/', text: 'Dashboard' },
-  { to: '/students', text: 'Students' },
-  { to: '/agents', text: 'Agents' },
-  { to: '/commissions', text: 'Commissions' },
+  { to: '/students', text: 'Admissions' },
+  { to: '/payments', text: 'Payments' },
+  { to: '/reports', text: 'Reports' },
 ]
+
+const SETUP = [
+  { to: '/colleges', text: 'Colleges' },
+  { to: '/agents', text: 'Agents' },
+  { to: '/accounts', text: 'Cash & bank' },
+]
+
+const ADMIN = [
+  { to: '/users', text: 'Users' },
+  { to: '/history', text: 'History' },
+]
+
+function Links({ links }: { links: { to: string; text: string }[] }) {
+  return links.map((l) => (
+    <NavLink
+      key={l.to}
+      to={l.to}
+      end={l.to === '/'}
+      className={({ isActive }) =>
+        `shrink-0 rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'bg-accent text-brand-950' : 'hover:bg-brand-900 hover:text-white'}`
+      }
+    >
+      {l.text}
+    </NavLink>
+  ))
+}
 
 export default function Layout() {
   const { user, isAdmin, signOut } = useSession()
-  const links = isAdmin ? [...LINKS, { to: '/users', text: 'Users' }] : LINKS
 
   return (
     <div className="min-h-screen lg:flex">
-      <aside className="flex flex-col bg-brand-950 text-brand-100 lg:sticky lg:top-0 lg:h-screen lg:w-56 lg:shrink-0">
+      <aside className="flex flex-col bg-brand-950 text-brand-100 print:hidden lg:sticky lg:top-0 lg:h-screen lg:w-56 lg:shrink-0">
         <div className="px-5 pt-5 pb-3 lg:pb-6">
           <Brand onDark />
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col">
-          {links.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.to === '/'}
-              className={({ isActive }) =>
-                `rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'bg-accent text-brand-950' : 'hover:bg-brand-900 hover:text-white'}`
-              }
-            >
-              {l.text}
-            </NavLink>
-          ))}
+        <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-y-auto">
+          <Links links={MAIN} />
+          <p className="hidden px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-brand-100/70 uppercase lg:block">
+            Setup
+          </p>
+          <Links links={isAdmin ? [...SETUP, ...ADMIN] : SETUP} />
         </nav>
         <div className="flex items-center justify-between gap-3 border-t border-brand-900 px-5 py-3 text-sm lg:mt-auto lg:block lg:py-4">
           <p className="truncate text-white">

@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { api, ApiError } from './api'
 
-/** Loads a path, and loads it again when the path changes or reload is called. */
-export function useLoad<T>(path: string) {
+/** Loads a path, and loads it again when the path changes or reload is called. Null loads nothing. */
+export function useLoad<T>(path: string | null) {
   const [data, setData] = useState<T>()
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
+    if (path === null) return
     const controller = new AbortController()
     api<T>(path, { signal: controller.signal })
       .then((result) => {
@@ -56,4 +58,33 @@ export function useSubmit() {
   }, [])
 
   return { busy, error, fields, submit }
+}
+
+/**
+ * Filters kept in the address, so a filtered list can be linked to and survives a reload.
+ * Changing a filter goes back to the first page.
+ */
+export function useFilters<K extends string>(keys: readonly K[]) {
+  const [params, setParams] = useSearchParams()
+  const values = Object.fromEntries(keys.map((k) => [k, params.get(k) ?? ''])) as Record<K, string>
+  const page = Number(params.get('page') ?? 0) || 0
+
+  const set = useCallback(
+    (changes: Partial<Record<K | 'page', string>>) =>
+      setParams(
+        (previous) => {
+          const next = new URLSearchParams(previous)
+          if (!('page' in changes)) next.delete('page')
+          for (const [key, value] of Object.entries(changes)) {
+            if (value) next.set(key, value as string)
+            else next.delete(key)
+          }
+          return next
+        },
+        { replace: true },
+      ),
+    [setParams],
+  )
+
+  return { values, page, set }
 }

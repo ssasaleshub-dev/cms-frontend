@@ -4,6 +4,7 @@ import type { User } from '../api'
 import Brand from '../components/Brand'
 import { Button, ErrorMessage, Field } from '../components/ui'
 import { useSubmit } from '../hooks'
+import { PASSWORD_HINT } from './Account'
 
 export default function SignIn({
   needsSetup,
@@ -47,9 +48,9 @@ export default function SignIn({
           autoComplete={needsSetup ? 'new-password' : 'current-password'}
           required
           plain
-          minLength={needsSetup ? 5 : undefined}
+          minLength={needsSetup ? 10 : undefined}
           maxLength={needsSetup ? 72 : undefined}
-          hint={needsSetup ? 'At least 5 characters' : undefined}
+          hint={needsSetup ? PASSWORD_HINT : undefined}
           error={fields.password}
         />
         <ErrorMessage>{error}</ErrorMessage>
